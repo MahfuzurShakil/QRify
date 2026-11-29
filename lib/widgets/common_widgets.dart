@@ -245,7 +245,7 @@ class TypeBadge extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-            fontSize: 11,
+            fontSize: 12,
             fontWeight: FontWeight.w600,
             color: context.tone(color),
             letterSpacing: 0.3,
@@ -378,11 +378,11 @@ class HistoryListItem extends StatelessWidget {
                               ? 'Scanned'
                               : 'Generated',
                           style:
-                              TextStyle(fontSize: 11, color: context.txtMuted)),
+                              TextStyle(fontSize: 12, color: context.txtMuted)),
                       const SizedBox(width: 6),
                       Text('• $_timeAgo',
                           style:
-                              TextStyle(fontSize: 11, color: context.txtMuted)),
+                              TextStyle(fontSize: 12, color: context.txtMuted)),
                     ]),
                   ],
                 ),

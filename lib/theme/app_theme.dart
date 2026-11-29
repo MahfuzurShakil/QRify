@@ -152,13 +152,13 @@ class AppTheme {
             TextStyle(fontSize: 16, fontWeight: FontWeight.w500, color: txtPri),
         bodyLarge: TextStyle(fontSize: 15, color: txtPri, height: 1.6),
         bodyMedium: TextStyle(fontSize: 13, color: txtSec, height: 1.5),
-        bodySmall: TextStyle(fontSize: 11, color: txtMut, height: 1.4),
+        bodySmall: TextStyle(fontSize: 12, color: txtMut, height: 1.4),
         labelLarge:
             TextStyle(fontSize: 14, fontWeight: FontWeight.w600, color: txtPri),
         labelMedium:
             TextStyle(fontSize: 12, fontWeight: FontWeight.w500, color: txtSec),
         labelSmall: TextStyle(
-            fontSize: 10,
+            fontSize: 11.5,
             fontWeight: FontWeight.w500,
             color: txtMut,
             letterSpacing: 1.0),

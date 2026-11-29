@@ -223,8 +223,7 @@ class _ResultScreenState extends State<ResultScreen> {
                       if (_formatLabel != null) ...[
                         const SizedBox(width: 6),
                         TypeBadge(
-                            label: _formatLabel!,
-                            color: context.txtMuted),
+                            label: _formatLabel!, color: context.txtMuted),
                       ],
                     ],
                   ).animate(delay: 300.ms).fadeIn(),
@@ -564,7 +563,7 @@ class _QuickAction extends StatelessWidget {
             Icon(icon, color: context.txtSecondary, size: 20),
             const SizedBox(height: 5),
             Text(label,
-                style: TextStyle(fontSize: 11, color: context.txtSecondary),
+                style: TextStyle(fontSize: 12, color: context.txtSecondary),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis),
           ],

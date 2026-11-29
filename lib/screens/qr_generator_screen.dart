@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:qr_flutter/qr_flutter.dart';
@@ -6,10 +7,12 @@ import 'package:share_plus/share_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:gal/gal.dart';
 import 'dart:io';
-import 'dart:ui' as ui;
 import '../theme/app_theme.dart';
 import '../models/history_item.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/image_export.dart';
+import '../widgets/qr_color_panel.dart';
+import '../widgets/qr_logo_panel.dart';
 
 class QRGeneratorScreen extends StatefulWidget {
   final String initialType;
@@ -25,8 +28,10 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
   late String _selectedType;
   String _qrData = '';
   bool _isGenerated = false;
-  Color _fgColor = AppColors.darkBgDeep;
-  Color _bgColor = AppColors.surfaceWhite;
+  Color _fgColor = const Color(0xFF111111);
+  Color _bgColor = Colors.white;
+  QrLogo _logo = const QrLogo();
+  int _customTab = 0; // 0 = Logo, 1 = Colors
   bool _isSaving = false;
 
   final _urlCtrl = TextEditingController();
@@ -210,7 +215,7 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
         return;
       }
       final image = await boundary.toImage(pixelRatio: 4.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await opaquePng(image, _bgColor);
       final bytes = byteData!.buffer.asUint8List();
       final dir = await getTemporaryDirectory();
       final file = File(
@@ -247,7 +252,7 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
           as RenderRepaintBoundary?;
       if (boundary == null) return;
       final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await opaquePng(image, _bgColor);
       final bytes = byteData!.buffer.asUint8List();
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/qr_share.png');
@@ -352,6 +357,10 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
                     _fgColor = fg;
                     _bgColor = bg;
                   }),
+                  logo: _logo,
+                  onLogoChange: (l) => setState(() => _logo = l),
+                  tab: _customTab,
+                  onTab: (t) => setState(() => _customTab = t),
                 ).animate().fadeIn(duration: 400.ms).scale(
                     begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack),
               ],
@@ -613,6 +622,14 @@ class _Field extends StatelessWidget {
   }
 }
 
+int _moduleCount(String data) {
+  final v = QrValidator.validate(
+      data: data,
+      version: QrVersions.auto,
+      errorCorrectionLevel: QrErrorCorrectLevel.H);
+  return v.qrCode?.moduleCount ?? 25;
+}
+
 class _QRPreview extends StatelessWidget {
   final String data;
   final Color fgColor;
@@ -622,8 +639,17 @@ class _QRPreview extends StatelessWidget {
   final VoidCallback onShare;
   final bool isSaving;
   final void Function(Color fg, Color bg) onColorChange;
+  final QrLogo logo;
+  final ValueChanged<QrLogo> onLogoChange;
+
+  final int tab;
+  final ValueChanged<int> onTab;
 
   const _QRPreview({
+    required this.tab,
+    required this.onTab,
+    required this.logo,
+    required this.onLogoChange,
     required this.data,
     required this.fgColor,
     required this.bgColor,
@@ -642,73 +668,55 @@ class _QRPreview extends StatelessWidget {
       child: Column(children: [
         RepaintBoundary(
           key: previewKey,
-          child: Container(
-            padding: const EdgeInsets.all(20),
-            decoration: BoxDecoration(
-                color: bgColor, borderRadius: BorderRadius.circular(16)),
-            child: QrImageView(
-              data: data,
-              version: QrVersions.auto,
-              size: 200,
-              backgroundColor: bgColor,
-              dataModuleStyle: QrDataModuleStyle(
-                dataModuleShape: QrDataModuleShape.square,
-                color: fgColor,
+          child: TweenAnimationBuilder<Color?>(
+            tween: ColorTween(end: bgColor),
+            duration: const Duration(milliseconds: 300),
+            builder: (_, bgc, __) => TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: fgColor),
+              duration: const Duration(milliseconds: 300),
+              builder: (_, fgc, __) => Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                    color: bgc, borderRadius: BorderRadius.circular(16)),
+                child: Stack(alignment: Alignment.center, children: [
+                  QrImageView(
+                    data: data,
+                    version: QrVersions.auto,
+                    size: 200,
+                    padding: EdgeInsets.zero,
+                    backgroundColor: bgc ?? bgColor,
+                    dataModuleStyle: QrDataModuleStyle(
+                      dataModuleShape: QrDataModuleShape.square,
+                      color: fgc ?? fgColor,
+                    ),
+                    eyeStyle: QrEyeStyle(
+                      eyeShape: QrEyeShape.square,
+                      color: fgc ?? fgColor,
+                    ),
+                    errorCorrectionLevel: QrErrorCorrectLevel.H,
+                  ),
+                  if (!logo.isEmpty)
+                    QrLogoOverlay(
+                        logo: logo,
+                        qrSize: 200,
+                        moduleCount: _moduleCount(data),
+                        fg: fgc ?? fgColor,
+                        bg: bgc ?? bgColor),
+                ]),
               ),
-              eyeStyle: QrEyeStyle(
-                eyeShape: QrEyeShape.square,
-                color: fgColor,
-              ),
-              errorCorrectionLevel: QrErrorCorrectLevel.H,
             ),
           ),
         ),
         const SizedBox(height: 14),
         Text(
           data.length > 60 ? '${data.substring(0, 60)}...' : data,
-          style: TextStyle(fontSize: 11, color: context.txtMuted),
+          style: TextStyle(fontSize: 12, color: context.txtMuted),
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
         const SizedBox(height: 16),
-        Row(children: [
-          Text('Style:',
-              style: TextStyle(fontSize: 12, color: context.txtSecondary)),
-          const SizedBox(width: 10),
-          // সব style এ dark code + light background — উল্টো (light-on-dark)
-          // QR অনেক scanner পড়তে পারে না
-          ...[
-            [AppColors.darkBgDeep, AppColors.surfaceWhite],
-            [const Color(0xFF4527C9), Colors.white],
-            [const Color(0xFFA3123F), Colors.white],
-            [const Color(0xFF07694A), Colors.white],
-          ].map((pair) {
-            final fg = pair[0];
-            final bg = pair[1];
-            return GestureDetector(
-              onTap: () => onColorChange(fg, bg),
-              child: Container(
-                width: 28,
-                height: 28,
-                margin: const EdgeInsets.only(right: 8),
-                decoration: BoxDecoration(
-                  color: bg,
-                  borderRadius: BorderRadius.circular(7),
-                  border: Border.all(color: context.borderColor, width: 0.5),
-                ),
-                child: Center(
-                    child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                      color: fg, borderRadius: BorderRadius.circular(3)),
-                )),
-              ),
-            );
-          }),
-        ]),
-        const SizedBox(height: 16),
+        // Primary actions stay right under the QR
         Row(children: [
           Expanded(
               child: ActionButton(
@@ -726,6 +734,104 @@ class _QRPreview extends StatelessWidget {
             outlined: true,
           )),
         ]),
+        const SizedBox(height: 22),
+        // ── Customize: one section at a time ──
+        _CustomizeTabs(tab: tab, onTab: onTab, hasLogo: !logo.isEmpty),
+        const SizedBox(height: 16),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 220),
+          switchInCurve: Curves.easeOutCubic,
+          transitionBuilder: (child, a) => FadeTransition(
+            opacity: a,
+            child: SlideTransition(
+              position: Tween(begin: const Offset(0, 0.04), end: Offset.zero)
+                  .animate(a),
+              child: child,
+            ),
+          ),
+          child: tab == 0
+              ? QRLogoPanel(
+                  key: const ValueKey('logo'),
+                  logo: logo,
+                  onChange: onLogoChange)
+              : QRColorPanel(
+                  key: const ValueKey('color'),
+                  fg: fgColor,
+                  bg: bgColor,
+                  onChange: onColorChange),
+        ),
+      ]),
+    );
+  }
+}
+
+class _CustomizeTabs extends StatelessWidget {
+  final int tab;
+  final ValueChanged<int> onTab;
+  final bool hasLogo;
+  const _CustomizeTabs(
+      {required this.tab, required this.onTab, required this.hasLogo});
+
+  @override
+  Widget build(BuildContext context) {
+    Widget item(int i, IconData icon, String label, {bool dot = false}) {
+      final sel = tab == i;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTab(i);
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              color: sel ? context.bgCard : Colors.transparent,
+              borderRadius: BorderRadius.circular(11),
+              boxShadow: sel
+                  ? [
+                      BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2))
+                    ]
+                  : null,
+            ),
+            child: Row(mainAxisSize: MainAxisSize.min, children: [
+              Icon(icon,
+                  size: 18, color: sel ? AppColors.primary : context.txtMuted),
+              const SizedBox(width: 6),
+              Text(label,
+                  style: TextStyle(
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                      color: sel ? AppColors.primary : context.txtSecondary)),
+              if (dot) ...[
+                const SizedBox(width: 6),
+                Container(
+                  width: 6,
+                  height: 6,
+                  decoration: const BoxDecoration(
+                      color: AppColors.primary, shape: BoxShape.circle),
+                ),
+              ],
+            ]),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: 46,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: context.bgElevated,
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Row(children: [
+        item(0, Icons.add_photo_alternate_rounded, 'Logo', dot: hasLogo),
+        item(1, Icons.palette_rounded, 'Colors'),
       ]),
     );
   }

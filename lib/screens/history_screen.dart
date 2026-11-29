@@ -392,7 +392,7 @@ class _StatPill extends StatelessWidget {
       ),
       child: Text(label,
           style: TextStyle(
-              fontSize: 11,
+              fontSize: 12,
               color: context.tone(color),
               fontWeight: FontWeight.w500)),
     );

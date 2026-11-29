@@ -10,6 +10,7 @@ import 'qr_generator_screen.dart';
 import 'barcode_generator_screen.dart';
 import 'history_screen.dart';
 import 'result_screen.dart';
+import 'support_screen.dart';
 
 // ─── Exit Dialog ──────────────────────────────────────────────────────────────
 Future<bool> _showExitDialog(BuildContext context) async {
@@ -243,6 +244,26 @@ class _HomeDashboardState extends State<_HomeDashboard>
                         ],
                       ),
                     ),
+                    // ── Support (Buy me a coffee) Button ──
+                    GestureDetector(
+                      onTap: () => _navigate(const SupportScreen()),
+                      child: Container(
+                        width: 44,
+                        height: 44,
+                        decoration: BoxDecoration(
+                          color:
+                              const Color(0xFFE2B07A).withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                              color: const Color(0xFFE2B07A)
+                                  .withValues(alpha: 0.35),
+                              width: 0.5),
+                        ),
+                        child: const Icon(Icons.local_cafe_rounded,
+                            color: Color(0xFFE2B07A), size: 20),
+                      ),
+                    ).animate(delay: 150.ms).fadeIn(),
+                    const SizedBox(width: 10),
                     // ── Theme Toggle Button ──
                     GestureDetector(
                       onTap: () => themeProvider.toggle(),
@@ -468,7 +489,7 @@ class _QuickAction extends StatelessWidget {
               const SizedBox(height: 6),
               Text(label,
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: context.tone(color),
                       fontWeight: FontWeight.w600),
                   maxLines: 1,
@@ -557,7 +578,7 @@ class _NavItem extends StatelessWidget {
             const SizedBox(height: 3),
             Text(label,
                 style: TextStyle(
-                  fontSize: 11,
+                  fontSize: 12,
                   fontWeight: FontWeight.w600,
                   color: selected ? AppColors.primary : context.txtMuted,
                 )),

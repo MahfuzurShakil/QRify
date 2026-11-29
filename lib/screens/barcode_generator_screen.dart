@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -10,6 +9,8 @@ import 'package:gal/gal.dart';
 import '../theme/app_theme.dart';
 import '../models/history_item.dart';
 import '../widgets/common_widgets.dart';
+import '../widgets/image_export.dart';
+import '../widgets/qr_color_panel.dart';
 
 class BarcodeGeneratorScreen extends StatefulWidget {
   const BarcodeGeneratorScreen({super.key});
@@ -21,6 +22,8 @@ class BarcodeGeneratorScreen extends StatefulWidget {
 class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
   final _formKey = GlobalKey<FormState>();
   final _previewKey = GlobalKey();
+  Color _fgColor = const Color(0xFF111111);
+  Color _bgColor = Colors.white;
   final _inputCtrl = TextEditingController();
 
   String _selectedFormat = 'EAN-13';
@@ -187,7 +190,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
       }
 
       final image = await boundary.toImage(pixelRatio: 4.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await opaquePng(image, _bgColor);
       final bytes = byteData!.buffer.asUint8List();
 
       final dir = await getTemporaryDirectory();
@@ -232,7 +235,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
           as RenderRepaintBoundary?;
       if (boundary == null) return;
       final image = await boundary.toImage(pixelRatio: 3.0);
-      final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
+      final byteData = await opaquePng(image, _bgColor);
       final bytes = byteData!.buffer.asUint8List();
       final dir = await getTemporaryDirectory();
       final file = File('${dir.path}/barcode_share.png');
@@ -326,7 +329,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                                   maxLines: 2,
                                   overflow: TextOverflow.ellipsis,
                                   style: TextStyle(
-                                    fontSize: 10.5,
+                                    fontSize: 12,
                                     height: 1.25,
                                     color: context.txtSecondary,
                                   ),
@@ -371,8 +374,8 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                         const Spacer(),
                         Text(
                           'Max ${_currentFormat.maxLength} chars',
-                          style:
-                              TextStyle(fontSize: 10, color: context.txtMuted),
+                          style: TextStyle(
+                              fontSize: 11.5, color: context.txtMuted),
                         ),
                       ],
                     ),
@@ -397,7 +400,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
                         counterStyle:
-                            TextStyle(fontSize: 10, color: context.txtMuted),
+                            TextStyle(fontSize: 11.5, color: context.txtMuted),
                       ),
                       onChanged: (_) {
                         // Data বদলালে পুরনো preview লুকিয়ে ফেলো
@@ -433,7 +436,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                       child: Text(
                         _formatInfo(_selectedFormat),
                         style: TextStyle(
-                            fontSize: 11, color: _currentFormat.color),
+                            fontSize: 12, color: _currentFormat.color),
                       ),
                     ),
                   ],
@@ -462,6 +465,12 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                   onSave: _save,
                   onShare: _share,
                   isSaving: _isSaving,
+                  fgColor: _fgColor,
+                  bgColor: _bgColor,
+                  onColorChange: (fg, bg) => setState(() {
+                    _fgColor = fg;
+                    _bgColor = bg;
+                  }),
                 ).animate().fadeIn(duration: 400.ms).scale(
                     begin: const Offset(0.9, 0.9), curve: Curves.easeOutBack),
               ],
@@ -523,8 +532,14 @@ class _BarcodePreview extends StatelessWidget {
   final VoidCallback onSave;
   final VoidCallback onShare;
   final bool isSaving;
+  final Color fgColor;
+  final Color bgColor;
+  final void Function(Color fg, Color bg) onColorChange;
 
   const _BarcodePreview({
+    required this.fgColor,
+    required this.bgColor,
+    required this.onColorChange,
     required this.data,
     required this.format,
     required this.previewKey,
@@ -542,33 +557,43 @@ class _BarcodePreview extends StatelessWidget {
         children: [
           RepaintBoundary(
             key: previewKey,
-            child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-              decoration: BoxDecoration(
-                color: Colors.white,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: BarcodeWidget(
-                barcode: format.barcode,
-                data: data,
-                width: double.infinity,
-                height: format.id == 'PDF417' ? 100 : 80,
-                color: Colors.black,
-                backgroundColor: Colors.white,
-                drawText: true,
-                textPadding: 6,
-                style: const TextStyle(
-                    fontSize: 11, color: Colors.black, letterSpacing: 2),
-                errorBuilder: (ctx, err) => Center(
-                  child: Column(
-                    children: [
-                      const Icon(Icons.error_outline, color: AppColors.error),
-                      const SizedBox(height: 8),
-                      Text('Invalid data for ${format.label}',
-                          style: const TextStyle(
-                              color: AppColors.error, fontSize: 12)),
-                    ],
+            child: TweenAnimationBuilder<Color?>(
+              tween: ColorTween(end: bgColor),
+              duration: const Duration(milliseconds: 300),
+              builder: (_, bgc, __) => TweenAnimationBuilder<Color?>(
+                tween: ColorTween(end: fgColor),
+                duration: const Duration(milliseconds: 300),
+                builder: (_, fgc, __) => Container(
+                  width: double.infinity,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                  decoration: BoxDecoration(
+                    color: bgc,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: BarcodeWidget(
+                    barcode: format.barcode,
+                    data: data,
+                    width: double.infinity,
+                    height: format.id == 'PDF417' ? 100 : 80,
+                    color: fgc ?? fgColor,
+                    backgroundColor: bgc ?? bgColor,
+                    drawText: true,
+                    textPadding: 6,
+                    style: TextStyle(
+                        fontSize: 11, color: fgc ?? fgColor, letterSpacing: 2),
+                    errorBuilder: (ctx, err) => Center(
+                      child: Column(
+                        children: [
+                          const Icon(Icons.error_outline,
+                              color: AppColors.error),
+                          const SizedBox(height: 8),
+                          Text('Invalid data for ${format.label}',
+                              style: const TextStyle(
+                                  color: AppColors.error, fontSize: 12)),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -583,7 +608,7 @@ class _BarcodePreview extends StatelessWidget {
                 child: Text(
                   data.length > 40 ? '${data.substring(0, 40)}...' : data,
                   style: TextStyle(
-                      fontSize: 11,
+                      fontSize: 12,
                       color: context.txtMuted,
                       fontFamily: 'monospace'),
                   maxLines: 1,
@@ -592,7 +617,13 @@ class _BarcodePreview extends StatelessWidget {
               ),
             ],
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
+          QRColorPanel(
+              fg: fgColor,
+              bg: bgColor,
+              onChange: onColorChange,
+              kind: 'Barcode'),
+          const SizedBox(height: 18),
           Row(
             children: [
               Expanded(

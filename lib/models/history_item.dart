@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:uuid/uuid.dart';
+import '../services/review_service.dart';
 
 enum ScanType { qrCode, barcode }
 
@@ -154,6 +155,9 @@ class HistoryService {
             item.actionType == actionType &&
             DateTime.now().difference(item.createdAt).inMinutes < 60)
         .isNotEmpty;
+
+    // সফল scan/generate — কয়েকবার পর review চাও (await করো না)
+    ReviewService.onSuccessAction();
 
     if (existing) return;
 
