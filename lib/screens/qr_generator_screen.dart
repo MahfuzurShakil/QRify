@@ -787,7 +787,11 @@ class _CustomizeTabs extends StatelessWidget {
             curve: Curves.easeOutCubic,
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              color: sel ? context.bgCard : Colors.transparent,
+              color: sel
+                  ? (context.isDark
+                      ? AppColors.primary.withValues(alpha: 0.22)
+                      : context.bgCard)
+                  : Colors.transparent,
               borderRadius: BorderRadius.circular(11),
               boxShadow: sel
                   ? [
