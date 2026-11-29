@@ -214,7 +214,7 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
         }
         return;
       }
-      final image = await boundary.toImage(pixelRatio: 4.0);
+      final image = await boundary.toImage(pixelRatio: 8.0);
       final byteData = await opaquePng(image, _bgColor);
       final bytes = byteData!.buffer.asUint8List();
       final dir = await getTemporaryDirectory();
@@ -251,7 +251,7 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
       final boundary = _previewKey.currentContext?.findRenderObject()
           as RenderRepaintBoundary?;
       if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 3.0);
+      final image = await boundary.toImage(pixelRatio: 6.0);
       final byteData = await opaquePng(image, _bgColor);
       final bytes = byteData!.buffer.asUint8List();
       final dir = await getTemporaryDirectory();

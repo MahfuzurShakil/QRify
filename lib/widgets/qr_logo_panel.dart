@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_animate/flutter_animate.dart';
@@ -6,6 +7,58 @@ import 'package:image_picker/image_picker.dart';
 import '../theme/app_theme.dart';
 
 // ─── Logo in the middle of a QR code ─────────────────────────────────────────
+
+/// Crops the empty border (transparent or same color as the corners) around
+/// an uploaded logo, so any picture fills the logo area as much as possible.
+/// Returns the original bytes if nothing useful can be trimmed.
+Future<Uint8List> trimLogo(Uint8List src) async {
+  try {
+    final codec = await ui.instantiateImageCodec(src);
+    final img = (await codec.getNextFrame()).image;
+    final w = img.width, h = img.height;
+    final data = await img.toByteData(format: ui.ImageByteFormat.rawRgba);
+    if (data == null || w < 8 || h < 8) return src;
+    final px = data.buffer.asUint8List();
+    final r0 = px[0], g0 = px[1], b0 = px[2], a0 = px[3];
+    bool empty(int i) {
+      final a = px[i + 3];
+      if (a < 16) return true; // transparent
+      if (a0 < 16) return false;
+      return (px[i] - r0).abs() + (px[i + 1] - g0).abs() + (px[i + 2] - b0).abs() < 36;
+    }
+
+    var minX = w, minY = h, maxX = -1, maxY = -1;
+    for (var y = 0; y < h; y++) {
+      for (var x = 0; x < w; x++) {
+        if (!empty((y * w + x) * 4)) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return src; // blank image
+    // Keep a small breathing margin around the artwork
+    final cw = maxX - minX + 1, ch = maxY - minY + 1;
+    final mg = (0.04 * (cw > ch ? cw : ch)).round();
+    final l = (minX - mg).clamp(0, w), t = (minY - mg).clamp(0, h);
+    final r = (maxX + 1 + mg).clamp(0, w), b = (maxY + 1 + mg).clamp(0, h);
+    if (r - l > w * 0.95 && b - t > h * 0.95) return src; // nothing to trim
+    final rec = ui.PictureRecorder();
+    Canvas(rec).drawImageRect(
+        img,
+        Rect.fromLTRB(l.toDouble(), t.toDouble(), r.toDouble(), b.toDouble()),
+        Rect.fromLTWH(0, 0, (r - l).toDouble(), (b - t).toDouble()),
+        Paint()..filterQuality = FilterQuality.high);
+    final out = await rec.endRecording().toImage(r - l, b - t);
+    final png = await out.toByteData(format: ui.ImageByteFormat.png);
+    return png?.buffer.asUint8List() ?? src;
+  } catch (_) {
+    return src;
+  }
+}
+
 enum LogoShape { circle, rounded, square }
 
 class QrLogo {
@@ -77,18 +130,23 @@ class QrLogoOverlay extends StatelessWidget {
     final inset = m * 0.6;
     final inner = cut - inset * 2;
 
+    // Keep the picture inside the shape's safe area so the clip never cuts
+    // it: a circle only fully contains the square of side d/√2 (~0.71).
+    final pad = switch (logo.shape) {
+      LogoShape.circle => inner * 0.15,
+      LogoShape.rounded => inner * 0.07,
+      LogoShape.square => 0.0,
+    };
     final content = logo.bytes != null
         ? Container(
             width: inner,
             height: inner,
             color: bg,
             alignment: Alignment.center,
+            padding: EdgeInsets.all(pad),
             // contain: wide/tall logos are never cropped
             child: Image.memory(logo.bytes!,
-                width: inner,
-                height: inner,
-                fit: BoxFit.contain,
-                gaplessPlayback: true),
+                fit: BoxFit.contain, gaplessPlayback: true),
           )
         : Container(
             width: inner,
@@ -135,9 +193,9 @@ class QRLogoPanel extends StatelessWidget {
     HapticFeedback.selectionClick();
     try {
       final x = await ImagePicker().pickImage(
-          source: ImageSource.gallery, maxWidth: 512, maxHeight: 512);
+          source: ImageSource.gallery, maxWidth: 1024, maxHeight: 1024);
       if (x == null) return;
-      final bytes = await x.readAsBytes();
+      final bytes = await trimLogo(await x.readAsBytes());
       onChange(logo.copyWith(bytes: bytes, clearImage: true));
     } catch (_) {
       if (context.mounted) {
