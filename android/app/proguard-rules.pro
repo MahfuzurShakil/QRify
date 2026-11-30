@@ -28,3 +28,9 @@
 -dontwarn com.google.android.play.core.tasks.OnFailureListener
 -dontwarn com.google.android.play.core.tasks.OnSuccessListener
 -dontwarn com.google.android.play.core.tasks.Task
+
+# Google Play Billing (in_app_purchase) — R8 full mode যেন billing এর
+# service binding / callback class গুলো সরিয়ে না ফেলে
+-keep class com.android.billingclient.** { *; }
+-keep class com.android.vending.billing.** { *; }
+-keep class io.flutter.plugins.inapppurchase.** { *; }

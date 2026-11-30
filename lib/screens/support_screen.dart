@@ -401,6 +401,13 @@ class _SupportScreenState extends State<SupportScreen> {
             Text(_tips.error ?? 'Tips are not available right now.',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 15, color: context.txtSecondary)),
+            if (_tips.details != null) ...[
+              const SizedBox(height: 8),
+              // Play এর আসল response — কেন দাম আসছে না সেটা এখান থেকে বোঝা যায়
+              SelectableText(_tips.details!,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 11.5, color: context.txtMuted)),
+            ],
             const SizedBox(height: 10),
             FilledButton.tonal(
                 onPressed: _tips.init, child: const Text('Try again')),
