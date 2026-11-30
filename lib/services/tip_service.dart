@@ -27,25 +27,49 @@ class TipService extends ChangeNotifier {
   Stream<void> get onThanks => _thanks.stream;
   String? error;
 
-  Future<void> init() async {
+  Future<void>? _initFuture;
+
+  /// Concurrent call হলে একটাই request চলবে।
+  Future<void> init() =>
+      _initFuture ??= _load().whenComplete(() => _initFuture = null);
+
+  Future<void> _load() async {
     _sub ??= _iap.purchaseStream.listen(_onPurchases, onError: (_) {
       purchasing = false;
       notifyListeners();
     });
-    loading = true;
+    // আগে load হয়ে থাকলে skeleton না দেখিয়ে আগের দামগুলোই দেখাও
+    loading = products.isEmpty;
     error = null;
     notifyListeners();
     try {
-      available = await _iap.isAvailable();
+      // কিছু device এ Play Billing connect না হলে future কখনো শেষ হয় না —
+      // তাই timeout না দিলে skeleton সারাজীবন ঘুরতে থাকে।
+      available = await _iap
+          .isAvailable()
+          .timeout(const Duration(seconds: 10), onTimeout: () => false);
       if (available) {
-        final res = await _iap.queryProductDetails(productIds.toSet());
-        products = res.productDetails
-          ..sort((a, b) => a.rawPrice.compareTo(b.rawPrice));
+        final res = await _iap
+            .queryProductDetails(productIds.toSet())
+            .timeout(const Duration(seconds: 15));
+        if (res.error != null) {
+          debugPrint('TipService query error: ${res.error}');
+        }
+        if (res.notFoundIDs.isNotEmpty) {
+          debugPrint('TipService notFound: ${res.notFoundIDs}');
+        }
+        if (res.productDetails.isNotEmpty) {
+          products = res.productDetails
+            ..sort((a, b) => a.rawPrice.compareTo(b.rawPrice));
+        }
         if (products.isEmpty) error = 'Tips are not available right now.';
       } else {
-        error = 'Google Play is not available on this device.';
+        error = 'Could not connect to Google Play. Please try again.';
       }
-    } catch (_) {
+    } on TimeoutException {
+      error = 'Google Play is taking too long. Please try again.';
+    } catch (e) {
+      debugPrint('TipService init failed: $e');
       error = 'Could not load tips. Please try again.';
     }
     // Debug build এ Play product থাকে না — UI দেখার জন্য dummy দাম
