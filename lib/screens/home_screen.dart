@@ -573,14 +573,14 @@ class _NavItem extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon,
-                color: selected ? AppColors.primary : context.txtMuted,
+                color: selected ? context.accent : context.txtMuted,
                 size: 22),
             const SizedBox(height: 3),
             Text(label,
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: selected ? AppColors.primary : context.txtMuted,
+                  color: selected ? context.accent : context.txtMuted,
                 )),
           ],
         ),

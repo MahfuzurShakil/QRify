@@ -246,6 +246,10 @@ extension ThemeColors on BuildContext {
   Color get borderColor =>
       isDark ? AppColors.darkBorder : AppColors.lightBorder;
 
+  /// Purple for selected text/icons: lighter on dark backgrounds, deeper on
+  /// light ones, so it stays readable in both themes.
+  Color get accent => isDark ? AppColors.primaryLight : AppColors.primaryDark;
+
   /// Accent color made readable on the current background: unchanged on dark,
   /// deepened on light (bright mint/amber text is hard to read on white).
   Color tone(Color c) => isDark ? c : Color.lerp(c, Colors.black, 0.32)!;

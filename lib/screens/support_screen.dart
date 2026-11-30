@@ -364,7 +364,7 @@ class _SupportScreenState extends State<SupportScreen> {
           const SizedBox(width: 6),
           Flexible(
             child: Text(
-              'Secure payment by Google Play · One-time · Optional',
+              'Secure payment by Google Play',
               textAlign: TextAlign.center,
               style: TextStyle(fontSize: 12, color: context.txtMuted),
             ),

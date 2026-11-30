@@ -92,17 +92,17 @@ class QRColorPanel extends StatelessWidget {
                 HapticFeedback.lightImpact();
                 onChange(const Color(0xFF111111), Colors.white);
               },
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.only(left: 12),
                 child: Row(mainAxisSize: MainAxisSize.min, children: [
                   Icon(Icons.restart_alt_rounded,
-                      size: 16, color: AppColors.primary),
+                      size: 16, color: context.accent),
                   SizedBox(width: 3),
                   Text('Reset',
                       style: TextStyle(
                           fontSize: 12.5,
                           fontWeight: FontWeight.w700,
-                          color: AppColors.primary)),
+                          color: context.accent)),
                 ]),
               ),
             ),

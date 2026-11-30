@@ -14,6 +14,8 @@ A powerful, feature-rich Flutter application for scanning and generating QR code
 
 **QRify** is a professional-grade mobile application that empowers users to scan QR codes, barcodes, and generate custom codes in multiple formats. With an intuitive interface, comprehensive history management, and smart content detection, it's your all-in-one solution for code management.
 
+**Package:** `com.intellicraft.qrify` · **Current version:** 1.0.3 (1.0.2 in Play Store production review)
+
 ---
 
 ## ✨ Features
@@ -29,11 +31,11 @@ A powerful, feature-rich Flutter application for scanning and generating QR code
   - Phone numbers
   - SMS content
 
-- **Barcode Scanner** — Read 1D barcodes:
-  - EAN-13, EAN-8 (retail products)
-  - Code 128, Code 39 (logistics & inventory)
-  - UPC-A (product codes)
-  - PDF417 (tickets & documents)
+- **Barcode Scanner** — Reads:
+  - EAN-13, EAN-8, UPC-A, UPC-E (retail products)
+  - Code 128, Code 39, ITF (logistics & inventory)
+  - PDF417, Data Matrix, Aztec (tickets & documents)
+- **Flashlight** — Built-in torch for low light
 
 - **Gallery Import** — Scan codes from saved photos
 
@@ -46,9 +48,22 @@ A powerful, feature-rich Flutter application for scanning and generating QR code
   - WiFi networks
   - Email addresses
   - Phone numbers
+  - SMS
 
 - **Barcode Generator** — Generate barcodes in 6 formats:
   - EAN-13, EAN-8, Code 128, Code 39, UPC-A, PDF417
+
+- **Logo in QR** (1.0.2) — `lib/widgets/qr_logo_panel.dart`
+  - Upload your own logo or pick a built-in icon (store, café, Wi-Fi, phone…)
+  - Size slider and circle / rounded / square shape
+  - Uploaded logos are auto-trimmed (empty borders removed) and fitted per shape, so the circle never clips them
+  - Modules under the logo are cleared and error correction is set to High, so the code still scans
+
+- **QR & Barcode Colors** (1.0.2) — `lib/widgets/qr_color_panel.dart`
+  - 10 code colors, 6 backgrounds, custom picker with HEX input
+  - Contrast check warns when a color may be hard to scan
+
+- **HD Export** — Save renders at 1920×1920 px (pixel ratio 8), share at pixel ratio 6
 
 ### 🧠 **Smart Features**
 
@@ -63,6 +78,13 @@ A powerful, feature-rich Flutter application for scanning and generating QR code
   - Filter by type, date, and frequency
   - Mark favorite items
   - One-tap deletion
+
+- **Buy Me a Coffee** (1.0.2) — Optional tips via Google Play Billing (`lib/services/tip_service.dart`, `lib/screens/support_screen.dart`)
+  - Consumable products: `coffee_small` $0.99, `coffee_big` $2.99, `coffee_cake` $4.99
+  - Tips unlock nothing; the app has no ads
+  - Billing queries have timeouts and show the real Play error with a retry button
+
+- **In-app review & update** — `lib/services/review_service.dart`, `in_app_update`
 
 - **Quick Export** — Save and share with ease:
   - Export codes as high-quality PNG images
@@ -174,16 +196,24 @@ lib/
 ├── models/
 │   └── history_item.dart           # Data models, storage services, business logic
 │
+├── services/
+│   ├── tip_service.dart            # Play Billing tips (Buy Me a Coffee)
+│   └── review_service.dart         # In-app review prompt
+│
 ├── widgets/
-│   └── common_widgets.dart         # Reusable UI components (buttons, cards, dialogs)
+│   ├── common_widgets.dart         # Reusable UI components (buttons, cards, dialogs)
+│   ├── qr_logo_panel.dart          # Logo picker, auto-trim, logo overlay on QR
+│   ├── qr_color_panel.dart         # Code/background colors + contrast check
+│   └── image_export.dart           # HD PNG export helpers
 │
 └── screens/
     ├── home_screen.dart            # Dashboard with bottom navigation menu
     ├── scanner_screen.dart         # Camera scanner interface (QR + Barcode)
-    ├── qr_generator_screen.dart    # Interactive QR code generator
-    ├── barcode_generator_screen.dart        # Barcode generation interface
+    ├── qr_generator_screen.dart    # QR generator with Logo / Colors tabs
+    ├── barcode_generator_screen.dart # Barcode generator with colors
     ├── result_screen.dart          # Smart result display & action handler
-    └── history_screen.dart         # History management with search & filters
+    ├── history_screen.dart         # History management with search & filters
+    └── support_screen.dart         # Buy Me a Coffee tip screen
 
 android/
 ├── app/
@@ -223,6 +253,10 @@ assets/
 | `path_provider`      | Latest  | Temporary file management                   |
 | `permission_handler` | Latest  | Runtime permission management               |
 | `gal`                | Latest  | Gallery saving functionality                |
+| `in_app_purchase`    | ^3.2.0  | Play Billing for coffee tips                |
+| `in_app_review`      | ^2.0.10 | In-app rating prompt                        |
+| `in_app_update`      | ^4.2.3  | Play in-app update prompt                   |
+| `flutter_colorpicker`| ^1.1.0  | Custom QR/barcode color picker              |
 
 See [pubspec.yaml](pubspec.yaml) for complete dependency list.
 
@@ -406,10 +440,11 @@ This project is licensed under the MIT License - see [LICENSE](LICENSE) file for
 
 - [ ] Cloud backup & sync
 - [ ] Batch scanning
-- [ ] Custom QR code designs
+- [x] Custom QR code designs (logo + colors, 1.0.2)
 - [ ] OCR text recognition
 - [ ] Cloud storage integration
 - [ ] Dark mode optimization
+- [x] Buy Me a Coffee tips via Play Billing (1.0.2)
 
 ---
 
@@ -433,6 +468,18 @@ In `qr_generator_screen.dart`, add to `_types` list and handle in `_buildQRData(
 
 In `barcode_generator_screen.dart`, add a `_BarcodeFormat` to the `_formats` list.
 
+---
+
+## 🚢 Releasing to Google Play
+
+- Release builds come from the GitHub Actions workflow `play-release.yml` in `MahfuzurShakil/QRify` (remote `shakil`, branch `main`).
+- `versionCode` = workflow run number; bump `version:` in `pubspec.yaml` for the version name.
+- Store listing copy: `../Documents/store_listing_v2_logo.md`.
+
+Local commands (Windows):
+
+```powershell
 & "D:\flutter\bin\flutter.bat" run -d chrome
-& "D:\flutter\bin\flutter.bat" build apk
-D:\flutter\bin\flutter.bat build apk --release --split-per-abi
+& "D:\flutter\bin\flutter.bat" build apk --release --split-per-abi
+& "D:\flutter\bin\flutter.bat" build appbundle --release
+```

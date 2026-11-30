@@ -804,13 +804,13 @@ class _CustomizeTabs extends StatelessWidget {
             ),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Icon(icon,
-                  size: 18, color: sel ? AppColors.primary : context.txtMuted),
+                  size: 18, color: sel ? context.accent : context.txtMuted),
               const SizedBox(width: 6),
               Text(label,
                   style: TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
-                      color: sel ? AppColors.primary : context.txtSecondary)),
+                      color: sel ? context.accent : context.txtSecondary)),
               if (dot) ...[
                 const SizedBox(width: 6),
                 Container(

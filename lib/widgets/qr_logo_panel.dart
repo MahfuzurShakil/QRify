@@ -289,8 +289,8 @@ class QRLogoPanel extends StatelessWidget {
                     ),
                     const SizedBox(height: 12),
                     Row(children: [
-                      const Icon(Icons.verified_rounded,
-                          size: 15, color: AppColors.primary),
+                      Icon(Icons.verified_rounded,
+                          size: 15, color: context.accent),
                       const SizedBox(width: 6),
                       Expanded(
                         child: Text(
@@ -342,14 +342,14 @@ class _UploadTile extends StatelessWidget {
                     width: 40, height: 40, fit: BoxFit.contain),
               )
             else
-              const Icon(Icons.file_upload_outlined,
-                  color: AppColors.primary, size: 20),
+              Icon(Icons.file_upload_outlined,
+                  color: context.accent, size: 20),
             const SizedBox(width: 8),
             Text(has ? 'Change' : 'Your logo',
-                style: const TextStyle(
+                style: TextStyle(
                     fontSize: 13.5,
                     fontWeight: FontWeight.w700,
-                    color: AppColors.primary)),
+                    color: context.accent)),
           ]),
         ),
       ),
@@ -386,7 +386,7 @@ class _IconTile extends StatelessWidget {
           ),
           child: Icon(icon,
               size: 22,
-              color: selected ? AppColors.primary : context.txtSecondary),
+              color: selected ? context.accent : context.txtSecondary),
         ),
       ),
     );
@@ -452,7 +452,7 @@ class _OptionRow<T> extends StatelessWidget {
                             fontSize: 13,
                             fontWeight: FontWeight.w700,
                             color: e.key == value
-                                ? AppColors.primary
+                                ? context.accent
                                 : context.txtSecondary)),
                   ),
                 ),
@@ -506,10 +506,10 @@ class _SizeSlider extends StatelessWidget {
         width: 40,
         child: Text('$pct%',
             textAlign: TextAlign.right,
-            style: const TextStyle(
+            style: TextStyle(
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
-                color: AppColors.primary)),
+                color: context.accent)),
       ),
     ]);
   }
