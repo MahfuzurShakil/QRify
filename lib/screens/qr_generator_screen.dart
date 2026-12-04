@@ -3,14 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:qr_flutter/qr_flutter.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:gal/gal.dart';
-import 'dart:io';
 import '../theme/app_theme.dart';
 import '../models/history_item.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/image_export.dart';
+import '../services/export_service.dart';
+import '../widgets/export_actions.dart';
 import '../widgets/qr_color_panel.dart';
 import '../widgets/qr_logo_panel.dart';
 
@@ -196,73 +193,40 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
     );
   }
 
-  Future<void> _saveToGallery() async {
+  Future<void> _export(ExportTarget target) async {
     if (_isSaving) return;
     if (!_isGenerated || _qrData.isEmpty) {
       showAppToast(context, 'Generate a valid QR code first',
           type: ToastType.error);
       return;
     }
+    final boundary =
+        _previewKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) {
+      showAppToast(context, 'Could not capture QR code', type: ToastType.error);
+      return;
+    }
     setState(() => _isSaving = true);
     try {
-      final boundary = _previewKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
-      if (boundary == null) {
-        if (mounted) {
-          showAppToast(context, 'Could not capture QR code',
-              type: ToastType.error);
-        }
-        return;
-      }
-      final image = await boundary.toImage(pixelRatio: 8.0);
-      final byteData = await opaquePng(image, _bgColor);
-      final bytes = byteData!.buffer.asUint8List();
-      final dir = await getTemporaryDirectory();
-      final file = File(
-          '${dir.path}/qrify_${DateTime.now().millisecondsSinceEpoch}.png');
-      await file.writeAsBytes(bytes);
-
-      final hasAccess = await Gal.hasAccess();
-      if (!hasAccess && !await Gal.requestAccess()) {
-        if (mounted) {
-          showAppToast(context, 'Gallery permission denied',
-              type: ToastType.error);
-        }
-        return;
-      }
-      await Gal.putImage(file.path, album: 'QRify');
-
-      if (mounted) {
-        showAppToast(context, 'QR code saved to gallery!',
-            type: ToastType.success);
+      final r = await ExportService.run(
+        boundary: boundary,
+        target: target,
+        bg: _bgColor,
+        fg: _fgColor,
+        kind: 'QR code',
+        wide: false,
+        shareText: 'QR Code generated with QRify',
+      );
+      if (mounted && r.message.isNotEmpty) {
+        showAppToast(context, r.message,
+            type: r.ok ? ToastType.success : ToastType.error);
       }
     } catch (e) {
       if (mounted) {
-        showAppToast(context, 'Could not save QR code', type: ToastType.error);
+        showAppToast(context, 'Could not export QR code', type: ToastType.error);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
-  Future<void> _share() async {
-    if (!_isGenerated || _qrData.isEmpty) return;
-    try {
-      final boundary = _previewKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
-      if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 6.0);
-      final byteData = await opaquePng(image, _bgColor);
-      final bytes = byteData!.buffer.asUint8List();
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/qr_share.png');
-      await file.writeAsBytes(bytes);
-      await Share.shareXFiles([XFile(file.path)],
-          text: 'QR Code generated with QRify');
-    } catch (e) {
-      if (mounted) {
-        showAppToast(context, 'Could not share QR code', type: ToastType.error);
-      }
     }
   }
 
@@ -350,8 +314,7 @@ class _QRGeneratorScreenState extends State<QRGeneratorScreen> {
                   fgColor: _fgColor,
                   bgColor: _bgColor,
                   previewKey: _previewKey,
-                  onSave: _saveToGallery,
-                  onShare: _share,
+                  onExport: _export,
                   isSaving: _isSaving,
                   onColorChange: (fg, bg) => setState(() {
                     _fgColor = fg;
@@ -635,8 +598,7 @@ class _QRPreview extends StatelessWidget {
   final Color fgColor;
   final Color bgColor;
   final GlobalKey previewKey;
-  final VoidCallback onSave;
-  final VoidCallback onShare;
+  final Future<void> Function(ExportTarget) onExport;
   final bool isSaving;
   final void Function(Color fg, Color bg) onColorChange;
   final QrLogo logo;
@@ -654,8 +616,7 @@ class _QRPreview extends StatelessWidget {
     required this.fgColor,
     required this.bgColor,
     required this.previewKey,
-    required this.onSave,
-    required this.onShare,
+    required this.onExport,
     required this.isSaving,
     required this.onColorChange,
   });
@@ -717,23 +678,7 @@ class _QRPreview extends StatelessWidget {
         ),
         const SizedBox(height: 16),
         // Primary actions stay right under the QR
-        Row(children: [
-          Expanded(
-              child: ActionButton(
-            label: 'Save',
-            icon: Icons.download_rounded,
-            onTap: onSave,
-            isLoading: isSaving,
-          )),
-          const SizedBox(width: 10),
-          Expanded(
-              child: ActionButton(
-            label: 'Share',
-            icon: Icons.share_rounded,
-            onTap: onShare,
-            outlined: true,
-          )),
-        ]),
+        ExportActions(onExport: onExport, busy: isSaving),
         const SizedBox(height: 22),
         // ── Customize: one section at a time ──
         _CustomizeTabs(tab: tab, onTab: onTab, hasLogo: !logo.isEmpty),

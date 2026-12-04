@@ -1,7 +1,7 @@
 name: qrify
 description: QRify - Scan & Generate | QR Code & Barcode Scanner
 publish_to: "none"
-version: 1.0.3+1
+version: 1.0.4+1
 
 environment:
   sdk: ">=3.0.0 <4.0.0"
@@ -53,4 +53,6 @@ flutter_launcher_icons:
 flutter:
   uses-material-design: true
   assets:
-    - assets/icon/
+    # Only the splash logo ships in the app; the other icon files are
+    # inputs for flutter_launcher_icons.
+    - assets/icon/splash_logo.png

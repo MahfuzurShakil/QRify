@@ -213,9 +213,10 @@ class _AppLogo extends StatelessWidget {
       child: ClipRRect(
         borderRadius: BorderRadius.circular(28),
         child: Image.asset(
-          'assets/icon/app_icon.png',
+          'assets/icon/splash_logo.png',
           width: 110,
           height: 110,
+          cacheWidth: 330,
           fit: BoxFit.cover,
           errorBuilder: (_, __, ___) => _FallbackLogo(),
         ),

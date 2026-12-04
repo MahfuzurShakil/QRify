@@ -79,6 +79,8 @@ flutter {
 // 4 KB aligned. ML Kit 17.3.0+ and CameraX 1.4.x ship 16 KB aligned builds.
 dependencies {
     implementation("com.google.mlkit:barcode-scanning:17.3.0")
+    // FileProvider for one-tap WhatsApp / Messenger sharing (MainActivity)
+    implementation("androidx.core:core-ktx:1.13.1")
 }
 
 configurations.all {

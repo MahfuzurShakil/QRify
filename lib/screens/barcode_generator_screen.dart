@@ -1,15 +1,12 @@
-import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:barcode_widget/barcode_widget.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:path_provider/path_provider.dart';
-import 'package:gal/gal.dart';
 import '../theme/app_theme.dart';
 import '../models/history_item.dart';
 import '../widgets/common_widgets.dart';
-import '../widgets/image_export.dart';
+import '../services/export_service.dart';
+import '../widgets/export_actions.dart';
 import '../widgets/qr_color_panel.dart';
 
 class BarcodeGeneratorScreen extends StatefulWidget {
@@ -170,82 +167,40 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
       _barcodeData.isNotEmpty &&
       _validationError(_barcodeData) == null;
 
-  Future<void> _save() async {
+  Future<void> _export(ExportTarget target) async {
     if (_isSaving) return;
     if (!_canExport) {
       showAppToast(context, 'Generate a valid barcode first',
           type: ToastType.error);
       return;
     }
+    final boundary =
+        _previewKey.currentContext?.findRenderObject() as RenderRepaintBoundary?;
+    if (boundary == null) {
+      showAppToast(context, 'Could not capture barcode', type: ToastType.error);
+      return;
+    }
     setState(() => _isSaving = true);
     try {
-      final boundary = _previewKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
-      if (boundary == null) {
-        if (mounted) {
-          showAppToast(context, 'Could not capture barcode',
-              type: ToastType.error);
-        }
-        return;
-      }
-
-      final image = await boundary.toImage(pixelRatio: 8.0);
-      final byteData = await opaquePng(image, _bgColor);
-      final bytes = byteData!.buffer.asUint8List();
-
-      final dir = await getTemporaryDirectory();
-      final file = File(
-          '${dir.path}/barcode_${DateTime.now().millisecondsSinceEpoch}.png');
-      await file.writeAsBytes(bytes);
-
-      // Gallery permission check
-      final hasAccess = await Gal.hasAccess();
-      if (!hasAccess && !await Gal.requestAccess()) {
-        if (mounted) {
-          showAppToast(context, 'Gallery permission denied',
-              type: ToastType.error);
-        }
-        return;
-      }
-
-      // Gallery তে save করো
-      await Gal.putImage(file.path, album: 'QRify');
-
-      if (mounted) {
-        showAppToast(context, 'Barcode saved to gallery!',
-            type: ToastType.success);
+      final r = await ExportService.run(
+        boundary: boundary,
+        target: target,
+        bg: _bgColor,
+        fg: _fgColor,
+        kind: 'Barcode',
+        wide: true,
+        shareText: 'Barcode generated with QRify',
+      );
+      if (mounted && r.message.isNotEmpty) {
+        showAppToast(context, r.message,
+            type: r.ok ? ToastType.success : ToastType.error);
       }
     } catch (e) {
       if (mounted) {
-        showAppToast(context, 'Could not save barcode', type: ToastType.error);
+        showAppToast(context, 'Could not export barcode', type: ToastType.error);
       }
     } finally {
       if (mounted) setState(() => _isSaving = false);
-    }
-  }
-
-  Future<void> _share() async {
-    if (!_canExport) {
-      showAppToast(context, 'Generate a valid barcode first',
-          type: ToastType.error);
-      return;
-    }
-    try {
-      final boundary = _previewKey.currentContext?.findRenderObject()
-          as RenderRepaintBoundary?;
-      if (boundary == null) return;
-      final image = await boundary.toImage(pixelRatio: 6.0);
-      final byteData = await opaquePng(image, _bgColor);
-      final bytes = byteData!.buffer.asUint8List();
-      final dir = await getTemporaryDirectory();
-      final file = File('${dir.path}/barcode_share.png');
-      await file.writeAsBytes(bytes);
-      await Share.shareXFiles([XFile(file.path)],
-          text: 'Barcode generated with QRify');
-    } catch (e) {
-      if (mounted) {
-        showAppToast(context, 'Could not share barcode', type: ToastType.error);
-      }
     }
   }
 
@@ -462,8 +417,7 @@ class _BarcodeGeneratorScreenState extends State<BarcodeGeneratorScreen> {
                   data: _barcodeData,
                   format: _currentFormat,
                   previewKey: _previewKey,
-                  onSave: _save,
-                  onShare: _share,
+                  onExport: _export,
                   isSaving: _isSaving,
                   fgColor: _fgColor,
                   bgColor: _bgColor,
@@ -529,8 +483,7 @@ class _BarcodePreview extends StatelessWidget {
   final String data;
   final _BarcodeFormat format;
   final GlobalKey previewKey;
-  final VoidCallback onSave;
-  final VoidCallback onShare;
+  final Future<void> Function(ExportTarget) onExport;
   final bool isSaving;
   final Color fgColor;
   final Color bgColor;
@@ -543,8 +496,7 @@ class _BarcodePreview extends StatelessWidget {
     required this.data,
     required this.format,
     required this.previewKey,
-    required this.onSave,
-    required this.onShare,
+    required this.onExport,
     required this.isSaving,
   });
 
@@ -624,28 +576,8 @@ class _BarcodePreview extends StatelessWidget {
               onChange: onColorChange,
               kind: 'Barcode'),
           const SizedBox(height: 18),
-          Row(
-            children: [
-              Expanded(
-                child: ActionButton(
-                  label: 'Save',
-                  icon: Icons.download_rounded,
-                  onTap: onSave,
-                  isLoading: isSaving,
-                  color: format.color,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ActionButton(
-                  label: 'Share',
-                  icon: Icons.share_rounded,
-                  onTap: onShare,
-                  outlined: true,
-                ),
-              ),
-            ],
-          ),
+          ExportActions(
+              onExport: onExport, busy: isSaving, color: format.color),
         ],
       ),
     );

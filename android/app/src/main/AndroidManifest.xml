@@ -39,10 +39,25 @@
     <meta-data
             android:name="flutterEmbedding"
             android:value="2" />
+
+        <!-- Shares exported PNG/PDF files with WhatsApp and Messenger -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.export"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/qrify_file_paths" />
+        </provider>
     </application>
 
     <!-- url_launcher এর জন্য intent queries -->
     <queries>
+        <!-- One-tap share targets -->
+        <package android:name="com.whatsapp" />
+        <package android:name="com.whatsapp.w4b" />
+        <package android:name="com.facebook.orca" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="https" />
